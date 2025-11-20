@@ -35,7 +35,8 @@ def count():
 ######################################################################
 @app.route("/picture", methods=["GET"])
 def get_pictures():
-    pass
+    urls = [picture["pic_url"] for picture in data]
+    return jsonify(urls), 200
 
 ######################################################################
 # GET A PICTURE
@@ -44,7 +45,11 @@ def get_pictures():
 
 @app.route("/picture/<int:id>", methods=["GET"])
 def get_picture_by_id(id):
-    pass
+    res = [picture for picture in data if picture["id"] == id]
+    if res:
+        return jsonify(res[0]), 200
+    return {"message": "picture not found"}, 404
+    
 
 
 ######################################################################
@@ -52,7 +57,20 @@ def get_picture_by_id(id):
 ######################################################################
 @app.route("/picture", methods=["POST"])
 def create_picture():
-    pass
+    new_picture = request.get_json()
+    # Check if the JSON data is empty or None
+    if not new_picture:
+        # Return a JSON response indicating that the request data is invalid
+        # with a status code of 422 (Unprocessable Entity)
+        return {"message": "Invalid input, no data provided"}, 422
+    # Proceed with further processing of 'new_person', such as adding it to a database
+    idcheck = [picture["id"] for picture in data if picture["id"] == new_picture["id"] ]
+    if idcheck:
+        return jsonify({"Message": f"picture with id {new_picture['id']} already present"}), 302
+    # or validating its contents before saving it
+    data.append(new_picture)
+    # Assuming the processing is successful, return a success message with status code 201 (Created)
+    return jsonify(new_picture), 201
 
 ######################################################################
 # UPDATE A PICTURE
@@ -61,11 +79,33 @@ def create_picture():
 
 @app.route("/picture/<int:id>", methods=["PUT"])
 def update_picture(id):
-    pass
+    new_picture = request.get_json()
+    # Check if the JSON data is empty or None
+    if not new_picture:
+        # Return a JSON response indicating that the request data is invalid
+        # with a status code of 422 (Unprocessable Entity)
+        return {"message": "Invalid input, no data provided"}, 422
+    # Proceed with further processing of 'new_person', such as adding it to a database
+    idcheck = [picture for picture in data if picture["id"] == id ]
+    if not idcheck:
+        return jsonify({"Message": f"picture not found"}), 404
+    # or validating its contents before saving it
+    for idx, item in enumerate(data):
+        if item["id"] == id:
+            item = new_picture
+            data[idx] = item
+    
+
+    # Assuming the processing is successful, return a success message with status code 201 (Created)
+    return jsonify(new_picture), 200
 
 ######################################################################
 # DELETE A PICTURE
 ######################################################################
 @app.route("/picture/<int:id>", methods=["DELETE"])
 def delete_picture(id):
-    pass
+    res = [picture for picture in data if picture["id"] == id]
+    if res:
+        data.remove(res[0])
+        return {"message": f"picture with ID '{id}' deleted"}, 204
+    return {"message": "picture not found"}, 404
